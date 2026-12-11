@@ -22,6 +22,7 @@ public final class PanelSettings {
     static final String APPEARANCE = "tile_appearance";
     static final String WIDE_FOLDERS = "wide_folders";
     static final String WHITE_WIDE_TILES = "white_wide_tiles";
+    static final String LABEL_SPACE = "label_space";
     private static final String RADIUS_FORMAT = "radius,";
     // 900 is divisible by both the old 90-degree scale and the 100-percent scale.
     private static final int MAX_RADIUS = 900;
@@ -161,6 +162,16 @@ public final class PanelSettings {
         return true;
     }
 
+    public static boolean configuredLabelSpace(Context context) {
+        return local(context).getBoolean(LABEL_SPACE, false);
+    }
+
+    public static boolean setLabelSpace(Context context, boolean enabled) {
+        if (!local(context).edit().putBoolean(LABEL_SPACE, enabled).commit()) return false;
+        publishLater(context, false);
+        return true;
+    }
+
     public static boolean setCascade(Context context, int value) {
         int bounded = Math.max(0, Math.min(200, value));
         if (!local(context).edit().putInt(CASCADE, bounded).commit()) return false;
@@ -233,17 +244,20 @@ public final class PanelSettings {
             int cascade = configuredCascade(context);
             boolean wideFolders = configuredWideFolders(context);
             boolean whiteWideTiles = configuredWhiteWideTiles(context);
+            boolean labelSpace = configuredLabelSpace(context);
             String appearance = local(context).getString(APPEARANCE, "");
             if (!preferences.contains(ENABLED) || preferences.getBoolean(ENABLED, false) != enabled
                     || moduleEnabled(preferences) != moduleEnabled
                     || preferences.getInt(CASCADE, DEFAULT_CASCADE) != cascade
                     || !appearance.equals(preferences.getString(APPEARANCE, ""))
                     || preferences.getBoolean(WIDE_FOLDERS, false) != wideFolders
-                    || preferences.getBoolean(WHITE_WIDE_TILES, false) != whiteWideTiles) {
+                    || preferences.getBoolean(WHITE_WIDE_TILES, false) != whiteWideTiles
+                    || preferences.getBoolean(LABEL_SPACE, false) != labelSpace) {
                 if (!preferences.edit().putBoolean(ENABLED, enabled)
                         .putBoolean(MODULE_ENABLED, moduleEnabled).putInt(CASCADE, cascade)
                         .putString(APPEARANCE, appearance).putBoolean(WIDE_FOLDERS, wideFolders)
-                        .putBoolean(WHITE_WIDE_TILES, whiteWideTiles).commit()) {
+                        .putBoolean(WHITE_WIDE_TILES, whiteWideTiles)
+                        .putBoolean(LABEL_SPACE, labelSpace).commit()) {
                     Log.w(ControlCentreModule.TAG, "Unable to publish grid settings to LSPosed");
                 }
             }

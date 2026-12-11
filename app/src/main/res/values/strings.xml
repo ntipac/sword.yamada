@@ -92,6 +92,8 @@
     <string name="grid_wide_folders_help">Show 2×1 tiles in two columns when a folder opens</string>
     <string name="grid_white_wide_tiles">White active tiles</string>
     <string name="grid_white_wide_tiles_help">Fill the entire 2×1 tile when it\'s on</string>
+    <string name="grid_label_space">Space for tile names</string>
+    <string name="grid_label_space_help">Give tile names their own row so tiles keep the stock size</string>
     <string name="shortcut_logo_only">App logo only</string>
     <string name="shortcut_tinted">Tinted</string>
     <string name="shortcut_hue">Hue · %1$d°</string>

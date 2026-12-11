@@ -474,6 +474,7 @@ open class CustomizerActivity : WidgetActivity() {
                     var cascade by rememberSaveable { mutableIntStateOf(PanelSettings.configuredCascade(this@CustomizerActivity)) }
                     var wideFolders by rememberSaveable { mutableStateOf(PanelSettings.configuredWideFolders(this@CustomizerActivity)) }
                     var whiteWideTiles by rememberSaveable { mutableStateOf(PanelSettings.configuredWhiteWideTiles(this@CustomizerActivity)) }
+                    var labelSpace by rememberSaveable { mutableStateOf(PanelSettings.configuredLabelSpace(this@CustomizerActivity)) }
                     SettingsGroup(colors) {
                         SettingsToggle(
                             stringResource(R.string.enable_grid), stringResource(R.string.enable_grid_help), gridEnabled,
@@ -497,6 +498,14 @@ open class CustomizerActivity : WidgetActivity() {
                             whiteWideTiles = checked
                             saveSetting({ PanelSettings.setWhiteWideTiles(applicationContext, checked) }) {
                                 if (whiteWideTiles == checked) whiteWideTiles = PanelSettings.configuredWhiteWideTiles(applicationContext)
+                            }
+                        }
+                        SettingsDivider(colors)
+                        SettingsToggle(stringResource(R.string.grid_label_space),
+                            stringResource(R.string.grid_label_space_help), labelSpace) { checked ->
+                            labelSpace = checked
+                            saveSetting({ PanelSettings.setLabelSpace(applicationContext, checked) }) {
+                                if (labelSpace == checked) labelSpace = PanelSettings.configuredLabelSpace(applicationContext)
                             }
                         }
                     }

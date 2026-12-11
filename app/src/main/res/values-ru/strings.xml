@@ -93,6 +93,8 @@
     <string name="grid_wide_folders_help">При раскрытии плитки 2×1 располагаются в два столбца</string>
     <string name="grid_white_wide_tiles">Белые активные плитки</string>
     <string name="grid_white_wide_tiles_help">Заполнять белым всю плитку 2×1, когда она включена</string>
+    <string name="grid_label_space">Место для подписей</string>
+    <string name="grid_label_space_help">Подписи плиток в отдельной строке, плитки стандартного размера</string>
     <string name="shortcut_logo_only">Только логотип приложения</string>
     <string name="shortcut_tinted">Тонированный</string>
     <string name="shortcut_hue">Оттенок · %1$d°</string>

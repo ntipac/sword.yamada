@@ -211,7 +211,7 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
             if (key == null || PanelSettings.ENABLED.equals(key) || PanelSettings.MODULE_ENABLED.equals(key)
                     || PanelSettings.CASCADE.equals(key)
                     || PanelSettings.APPEARANCE.equals(key) || PanelSettings.WIDE_FOLDERS.equals(key)
-                    || PanelSettings.WHITE_WIDE_TILES.equals(key)) {
+                    || PanelSettings.WHITE_WIDE_TILES.equals(key) || PanelSettings.LABEL_SPACE.equals(key)) {
                 root.post(applySettings);
             }
         };
@@ -229,6 +229,7 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
             grid.setAppearance(PanelSettings.readAppearance(settings));
             grid.setWideFolders(settings.getBoolean(PanelSettings.WIDE_FOLDERS, false));
             grid.setWhiteWideTiles(settings.getBoolean(PanelSettings.WHITE_WIDE_TILES, false));
+            grid.setLabelSpace(settings.getBoolean(PanelSettings.LABEL_SPACE, false));
         } catch (RuntimeException error) {
             Log.w(ControlCentreModule.TAG, "Unable to read the grid setting", error);
         }
