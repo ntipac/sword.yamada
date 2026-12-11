@@ -113,6 +113,8 @@ final class TileGrid extends ViewGroup {
     private boolean secondFingerPaged;
     private boolean tileNames;
     private PanelSettings.Appearance appearance = PanelSettings.DEFAULT_APPEARANCE;
+    private boolean labelSpace;
+    private int pendingRows = -1;
     private final int stockTileLabelLayout, stockTileLabelId;
     private final int tileNameTextSize, tileNameLineHeight, tileNameTop;
     private final StockLabelApi stockLabelApi;
@@ -468,6 +470,16 @@ final class TileGrid extends ViewGroup {
         }
     }
 
+    void setLabelSpace(boolean enabled) {
+        if (labelSpace == enabled) return;
+        labelSpace = enabled;
+        pendingRows = -1;
+        if (!enabled && layout.columns == TileLayout.COLUMNS && layout.rowsPerPage != TileLayout.ROWS_PER_PAGE) {
+            setProfile(new TileLayout(TileLayout.COLUMNS, TileLayout.ROWS_PER_PAGE));
+        }
+        requestLayout();
+    }
+
     void setTileNames(boolean show) {
         if (tileNames == show) return;
         tileNames = show;
@@ -544,7 +556,16 @@ final class TileGrid extends ViewGroup {
         int across = (width - sideSpace - getPaddingLeft() - getPaddingRight()
                 - gap * (layout.columns - 1)) / layout.columns;
         int available = viewport - getPaddingTop() - getPaddingBottom() - Pager.indicatorSpace(this);
-        int down = (available - gap * (layout.rowsPerPage - 1)) / layout.rowsPerPage;
+        int band = labelBand();
+        if (band > 0 && layout.columns == TileLayout.COLUMNS) {
+            // Fit as many full-width rows as the screen allows (stock-sized tiles), 5 to 8.
+            int fit = Math.max(5, Math.min(TileLayout.ROWS_PER_PAGE, (available + gap) / (across + gap + band)));
+            if (fit != layout.rowsPerPage && fit != pendingRows) {
+                pendingRows = fit;
+                post(() -> { if (labelSpace) setProfile(new TileLayout(TileLayout.COLUMNS, pendingRows)); });
+            }
+        }
+        int down = (available - gap * (layout.rowsPerPage - 1) - band * layout.rowsPerPage) / layout.rowsPerPage;
         unit = Math.max(1, Math.min(across, down));
         gridLeft = (width - spanPixels(layout.columns)) / 2;
         int rows = 0;
@@ -555,7 +576,7 @@ final class TileGrid extends ViewGroup {
             int x = cellLeft(cell);
             int y = cellTop(cell);
             int w = spanPixels(cell.span().columns());
-            int h = spanPixels(cell.span().rows());
+            int h = rowSpanPixels(cell.span().rows());
             if (showsTileName(view, cell.span())) {
                 // Reserve space beneath this button without changing row pitch or spanning tiles.
                 int inset = compactLabelInset();
@@ -604,9 +625,13 @@ final class TileGrid extends ViewGroup {
     }
 
     private int pitch() { return unit + gap; }
+    /** Space for tile names: labelled rows get their own band for names instead of shrinking the circles. */
+    private int labelBand() { return labelSpace && tileNames ? tileNameTop + tileNameLineHeight : 0; }
+    private int rowPitch() { return pitch() + labelBand(); }
+    private int rowSpanPixels(int rows) { return rows * rowPitch() - gap - labelBand(); }
     private int pageOffset(int page) { return page * pageStep; }
     private int cellLeft(TileLayout.Cell cell) { return pageOffset(layout.page(cell)) + gridLeft + cell.column() * pitch(); }
-    private int cellTop(TileLayout.Cell cell) { return getPaddingTop() + layout.pageRow(cell) * pitch(); }
+    private int cellTop(TileLayout.Cell cell) { return getPaddingTop() + layout.pageRow(cell) * rowPitch(); }
     private int spanPixels(int span) { return span * pitch() - gap; }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private int stockResource(String name, String type) {
@@ -641,6 +666,7 @@ final class TileGrid extends ViewGroup {
     }
 
     private int compactLabelInset() {
+        if (labelSpace) return 0;
         return Math.min(unit / 4, Math.max(0, tileNameTop + tileNameLineHeight + dp(2) - gap));
     }
 
@@ -800,7 +826,7 @@ final class TileGrid extends ViewGroup {
             if (layout.page(view.cell) == page && (bottom == null || view.getBottom() > bottom.getBottom())) bottom = view;
         }
         if (bottom == null) {
-            return new IndicatorPose(getPaddingTop() + spanPixels(layout.rowsPerPage), 1, 0);
+            return new IndicatorPose(getPaddingTop() + rowSpanPixels(layout.rowsPerPage), 1, 0);
         }
         View row = bottom.verticalContent;
         float edge = bottom.getBottom() + bottom.getTranslationY() + row.getTranslationY()
@@ -999,7 +1025,7 @@ final class TileGrid extends ViewGroup {
 
     private void updateSizeTarget(TileView view, float dx, float dy) {
         TileLayout.Span origin = view.cell.span();
-        float columns = origin.columns() + dx / pitch(), rows = origin.rows() + dy / pitch();
+        float columns = origin.columns() + dx / pitch(), rows = origin.rows() + dy / rowPitch();
         if (view.source instanceof NativeWidgets.Media) {
             columns = Math.max(1, Math.min(TileLayout.COLUMNS, columns));
             rows = Math.max(1, Math.min(2, rows));
@@ -1043,7 +1069,7 @@ final class TileGrid extends ViewGroup {
                 && (targetHeight >= resizeStart.height() || height <= targetHeight + gap / 2f);
         setPreview(vacated ? resizeTargetLayout : null);
         float widthProgress = (width - unit) / pitch();
-        float heightProgress = (height - unit) / pitch();
+        float heightProgress = (height - unit) / rowPitch();
         float widthPhase = widthProgress <= 1 ? widthProgress : (widthProgress - 1) / 2;
         float blur = Math.max(transitionPeak(widthPhase), transitionPeak(heightProgress));
         if (view.source instanceof NativeWidgets.Slider && view.nativeView != null) {
@@ -1079,7 +1105,7 @@ final class TileGrid extends ViewGroup {
     private TileLayout.Cell findDrop(TileView view, float dx, float dy) {
         int page = getParent() instanceof Pager pager ? pager.currentPage() : layout.page(view.cell);
         float x = (dragStart.left + dx - pageOffset(page) - gridLeft) / pitch();
-        float y = (dragStart.top + dy - getPaddingTop()) / pitch();
+        float y = (dragStart.top + dy - getPaddingTop()) / rowPitch();
         int lastColumn = layout.columns - view.cell.span().columns();
         int lastRow = layout.rowsPerPage - view.cell.span().rows();
         if (x < -.85f || x > lastColumn + .85f || y < -.75f || y > lastRow + .75f) return null;
@@ -1189,7 +1215,7 @@ final class TileGrid extends ViewGroup {
     private boolean containsFolderPoint(TileView view, float x, float y, float margin) {
         int left = cellLeft(view.cell), top = cellTop(view.cell);
         return x > left + margin && x < left + spanPixels(view.cell.span().columns()) - margin
-                && y > top + margin && y < top + spanPixels(view.cell.span().rows()) - margin;
+                && y > top + margin && y < top + rowSpanPixels(view.cell.span().rows()) - margin;
     }
 
     private boolean updateFolderHover(TileView dragged) {
@@ -1997,7 +2023,7 @@ final class TileGrid extends ViewGroup {
             TileGrid.this.getLocationOnScreen(location);
             int page = pager.currentPage();
             int column = (int) ((x - location[0] - pageOffset(page) - gridLeft + gap / 2f) / pitch());
-            int row = (int) ((y - location[1] - TileGrid.this.getPaddingTop() + gap / 2f) / pitch());
+            int row = (int) ((y - location[1] - TileGrid.this.getPaddingTop() + gap / 2f) / rowPitch());
             if (column < 0 || column >= layout.columns || row < 0 || row >= layout.rowsPerPage) return null;
             TileLayout.Cell under = new TileLayout.Cell(
                     new TileLayout.Position(column, page * layout.rowsPerPage + row), TileLayout.Span.SMALL);
@@ -2670,7 +2696,7 @@ final class TileGrid extends ViewGroup {
                 else if (candidate != null) pose = candidate;
             }
             PanelAnimation.RowPose rowPose = pose.withCascade(firstPose, cascade);
-            float bandTop = getPaddingTop() + pageRow * pitch();
+            float bandTop = getPaddingTop() + pageRow * rowPitch();
             float pivot = clampedProgress(rowPose.pivot()) * unit;
             float proposedTop = bandTop + rowPose.offset() + pivot * (1 - rowPose.scale());
             // A tile spanning two rows makes both rows share a single native motion target.
@@ -2681,7 +2707,7 @@ final class TileGrid extends ViewGroup {
                 }
             }
             // Compact labels borrow the row gap in the resting layout, including during the opening animation.
-            previousBottom = proposedTop + clearance + spanPixels(end - first) * rowPose.scale();
+            previousBottom = proposedTop + clearance + rowSpanPixels(end - first) * rowPose.scale();
             first = end;
         }
     }
@@ -2728,7 +2754,7 @@ final class TileGrid extends ViewGroup {
         float inset = dp(2);
         emptyCell.setColor(color);
         canvas.drawRoundRect(x + inset, y + inset, x + spanPixels(cell.span().columns()) - inset,
-                y + spanPixels(cell.span().rows()) - inset, dp(18), dp(18), emptyCell);
+                y + rowSpanPixels(cell.span().rows()) - inset, dp(18), dp(18), emptyCell);
     }
 
     private String localized(String english, String russian) {
@@ -4271,7 +4297,7 @@ final class TileGrid extends ViewGroup {
             float widthProgress = clampedProgress((getWidth() - unit) / (float) pitch());
             int bodyHeight = material.getHeight();
             if (getWidth() <= 0 || bodyHeight <= 0) return;
-            float heightProgress = clampedProgress((bodyHeight - unit) / (float) pitch());
+            float heightProgress = clampedProgress((bodyHeight - unit) / (float) rowPitch());
             float corner = Math.min(getWidth(), bodyHeight)
                     * (.5f - .28f * Math.min(widthProgress, heightProgress));
             // The tile's own outline at its size: a circle at 1x1, a capsule when wide or tall, and the stock square
@@ -4377,7 +4403,7 @@ final class TileGrid extends ViewGroup {
             float w = material.getWidth(), h = material.getHeight();
             if (w == 0 || h == 0) return;
             float radius = Math.min(w, h) * (.49f - .17f * Math.min(
-                    Math.max(0, (w - unit) / pitch()), Math.max(0, (h - unit) / pitch())));
+                    Math.max(0, (w - unit) / pitch()), Math.max(0, (h - unit) / rowPitch())));
             float requested = configuredRadius(renderedSpan, (int) w, (int) h);
             if (requested >= 0) radius = requested;
             boolean compact = state != null && w < unit + gap * 1.7f && h < unit + gap * 1.7f;
@@ -4674,7 +4700,7 @@ final class TileGrid extends ViewGroup {
             float iconSize = Math.min(unit * .37f, dp(36));
             if (compact) iconSize *= appearance.iconPercent() / 100f;
             float horizontal = Math.max(0, Math.min(1, (w - unit) / pitch()));
-            float vertical = Math.max(0, Math.min(1, (h - unit) / pitch()));
+            float vertical = Math.max(0, Math.min(1, (h - unit) / rowPitch()));
             float ix = w / 2 + (dp(27) - w / 2) * horizontal;
             float iy = h / 2 + (dp(28) - h / 2) * vertical;
             int iconColor = active && compact ? state.tint() : Color.WHITE;

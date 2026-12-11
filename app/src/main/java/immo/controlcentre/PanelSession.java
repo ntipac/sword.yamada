@@ -234,6 +234,7 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
                     || PanelSettings.CASCADE.equals(key)
                     || PanelSettings.APPEARANCE.equals(key) || PanelSettings.WIDE_FOLDERS.equals(key)
                     || PanelSettings.WHITE_WIDE_TILES.equals(key) || PanelSettings.LOCK_SCREEN_ACTIONS.equals(key)
+                    || PanelSettings.LABEL_SPACE.equals(key)
                     || PanelSettings.PAGE_RAIL.equals(key)
                     || PanelSettings.PAGE_RAIL_ICONS.equals(key) || PanelSettings.SHADE_THEME.equals(key)) {
                 root.removeCallbacks(applySettings);
@@ -266,6 +267,7 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
             grid.setAppearance(appearance);
             grid.setWideFolders(wideFolders);
             grid.setWhiteWideTiles(whiteWideTiles);
+            grid.setLabelSpace(settings.getBoolean(PanelSettings.LABEL_SPACE, false));
             railEnabled = settings.getBoolean(PanelSettings.PAGE_RAIL, false);
             rail.setIcons(PanelSettings.readRailIcons(settings));
         } catch (RuntimeException error) {

@@ -511,6 +511,7 @@ open class CustomizerActivity : WidgetActivity() {
                     var cascade by rememberSaveable { mutableIntStateOf(PanelSettings.configuredCascade(this@CustomizerActivity)) }
                     var wideFolders by rememberSaveable { mutableStateOf(PanelSettings.configuredWideFolders(this@CustomizerActivity)) }
                     var whiteWideTiles by rememberSaveable { mutableStateOf(PanelSettings.configuredWhiteWideTiles(this@CustomizerActivity)) }
+                    var labelSpace by rememberSaveable { mutableStateOf(PanelSettings.configuredLabelSpace(this@CustomizerActivity)) }
                     var lockScreenActions by rememberSaveable { mutableStateOf(PanelSettings.configuredLockScreenActions(this@CustomizerActivity)) }
                     var pageRail by rememberSaveable { mutableStateOf(PanelSettings.configuredPageRail(this@CustomizerActivity)) }
                     var railIconsExpanded by rememberSaveable { mutableStateOf(false) }
@@ -555,6 +556,14 @@ open class CustomizerActivity : WidgetActivity() {
                             whiteWideTiles = checked
                             saveSetting({ PanelSettings.setWhiteWideTiles(applicationContext, checked) }) {
                                 if (whiteWideTiles == checked) whiteWideTiles = PanelSettings.configuredWhiteWideTiles(applicationContext)
+                            }
+                        }
+                        SettingsDivider(colors)
+                        SettingsToggle(stringResource(R.string.grid_label_space),
+                            stringResource(R.string.grid_label_space_help), labelSpace) { checked ->
+                            labelSpace = checked
+                            saveSetting({ PanelSettings.setLabelSpace(applicationContext, checked) }) {
+                                if (labelSpace == checked) labelSpace = PanelSettings.configuredLabelSpace(applicationContext)
                             }
                         }
                         SettingsDivider(colors)
