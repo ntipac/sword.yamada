@@ -293,7 +293,7 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
             if (closingNow) {
                 grid.collapseFolderForPanelClose(!api.editing.getBoolean(controller));
             }
-            boolean locked = enabled && isLockScreenShowing();
+            boolean locked = enabled && isLockScreenShowingCached();
             String blocked = null;
             if (!enabled) blocked = "disabled in remote preferences";
             else if (locked && api.unlockFromQuickSettings == null) {
@@ -400,6 +400,20 @@ final class PanelSession implements ViewTreeObserver.OnPreDrawListener {
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
             return false;
         }
+    }
+
+    // Keyguard state is a binder call; onPreDraw runs every frame of the shade animation.
+    private boolean lockedCache;
+    private long lockedCheckedAt = Long.MIN_VALUE;
+    private static final long LOCK_STATE_TTL_MS = 100;
+
+    private boolean isLockScreenShowingCached() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lockedCheckedAt >= LOCK_STATE_TTL_MS) {
+            lockedCache = isLockScreenShowing();
+            lockedCheckedAt = now;
+        }
+        return lockedCache;
     }
 
     private boolean isLockScreenShowing() {
