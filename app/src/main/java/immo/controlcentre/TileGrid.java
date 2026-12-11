@@ -2858,7 +2858,7 @@ final class TileGrid extends ViewGroup {
         private TileGrid grid() { return (TileGrid) getChildAt(0); }
 
         /** Height of {@code rows} grid rows, for panels laid out on the grid's metrics. */
-        int rowsHeight(int rows) { return getChildCount() == 0 ? 0 : grid().spanPixels(rows); }
+        int rowsHeight(int rows) { return getChildCount() == 0 ? 0 : grid().rowSpanPixels(rows); }
 
         private int pagingDimension(String name, int defaultDp) {
             var resources = getResources();

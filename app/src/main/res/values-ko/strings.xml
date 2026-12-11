@@ -119,4 +119,6 @@
     <plurals name="widgets_configured">
         <item quantity="other">위젯 %d개 설정됨</item>
     </plurals>
+    <string name="grid_label_space">타일 이름 공간</string>
+    <string name="grid_label_space_help">타일 이름을 별도 줄에 표시해 타일을 기본 크기로 유지</string>
 </resources>
